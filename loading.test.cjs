@@ -146,7 +146,7 @@ class FakeNode {
   }
 }
 
-test('number keys build on an empty site and upgrade a selected level 1 or 2 tower in the campaign', () => {
+function mountCampaign(gold = 200, plan = []) {
   const keyListeners = []
   let raf = null
   let now = 1e5
@@ -183,24 +183,28 @@ test('number keys build on an empty site and upgrade a selected level 1 or 2 tow
   }
   const SiegeScreen = vm.runInContext('SiegeScreen', page)
   const store = new Map()
-  // Start with enough credits to build a Pulse tower (60) and upgrade it to level 3 (60 + 60).
   const initial = vm.runInContext('Siege.create("standard", 1, "vega")', page)
   const SiegeSave = vm.runInContext('SiegeSave', page)
   const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)), removeItem: key => store.delete(key) }
   const slot = SiegeSave.slot('standard', 'vega')
   const start = JSON.parse(JSON.stringify({
     rank: 0, merit: 0, skills: [], hero: [initial.hero.x, initial.hero.y], salvage: 0, tech: [],
-    towers: initial.game.towers, wave: 0, gold: 200, lives: 20, pops: 0, charge: 0, strikes: 0,
+    towers: initial.game.towers, wave: 0, gold, lives: 20, pops: 0, charge: 0, strikes: 0,
     totalDamage: 0, waveDamage: 0, bestShot: 0, waveBest: 0, retries: 0, contracts: 0, spent: 0,
     swarms: 0, barrage: 0, nuked: false, seed: 1, nukes: 0
   }))
-  store.set(slot, JSON.stringify({ start, plan: [] }))
+  store.set(slot, JSON.stringify({ start, plan }))
 
   const root = new FakeNode('div')
   SiegeScreen(root, 'standard', storage, { map: 'vega' })
   const tick = (advance = 500) => { now += advance; raf(now) }
-  const press = key => { for (const fn of keyListeners) fn({ key, code: 'Digit' + key, preventDefault() {} }); tick() }
+  const press = (key, code = 'Digit' + key) => { for (const fn of keyListeners) fn({ key, code, preventDefault() {} }); tick() }
+  return { root, store, slot, tick, press }
+}
 
+test('number keys build on an empty site and upgrade a selected level 1 or 2 tower in the campaign', () => {
+  // Start with enough credits to build a Pulse tower (60) and upgrade it to level 3 (60 + 60).
+  const { root, store, slot, tick, press } = mountCampaign(200)
   tick(0)
   const pads = root.querySelectorAll('.siege-pad')
   root.querySelector('.siege-board').onclick({ target: pads[2], detail: 0 })
@@ -211,4 +215,29 @@ test('number keys build on an empty site and upgrade a selected level 1 or 2 tow
   assert.deepEqual(JSON.parse(store.get(slot)).plan, [{ kind: 'build', pad: 2, id: 'dart' }, { kind: 'upgrade', pad: 2 }])
   press('1')
   assert.deepEqual(JSON.parse(store.get(slot)).plan, [{ kind: 'build', pad: 2, id: 'dart' }, { kind: 'upgrade', pad: 2 }, { kind: 'upgrade', pad: 2 }])
+})
+
+test('undoing while choosing a platoon partner leaves merge mode cleanly without crashing', () => {
+  const { root, store, slot, tick, press } = mountCampaign(400, [
+    { kind: 'build', pad: 1, id: 'infantry' },
+    { kind: 'upgrade', pad: 1, id: 'marksman' },
+    { kind: 'build', pad: 2, id: 'infantry' },
+    { kind: 'upgrade', pad: 2, id: 'marksman' }
+  ])
+  tick(0)
+  const pads = root.querySelectorAll('.siege-pad')
+  root.querySelector('.siege-board').onclick({ target: pads[2], detail: 0 })
+  tick(100)
+  press('m', 'KeyM')
+  assert.ok(root.querySelector('.siege-pact'))
+
+  // Undoing the second Marksman removes the partner match; platoon mode closes and M does not throw.
+  press('z', 'KeyZ')
+  assert.equal(!!root.querySelector('.siege-pact'), false)
+  assert.doesNotThrow(() => press('m', 'KeyM'))
+
+  // Undoing again removes the squad on site 2; the frame loop renders the empty site without crashing.
+  press('z', 'KeyZ')
+  assert.equal(JSON.parse(store.get(slot)).plan.length, 2)
+  assert.ok(root.querySelector('.siege-card'))
 })

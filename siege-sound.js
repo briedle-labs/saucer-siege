@@ -29,11 +29,12 @@ const SiegeSound = (() => {
   const anyShot = .04
 
   function mood(run, strike) {
-    const { game: { phase, enemies, charge }, paused } = run
-    const boss = enemies.find(enemy => enemy.phases !== undefined)
+    const { game: { phase, enemies, charge, weapon }, paused } = run
+    const boss = enemies.find(enemy => enemy.phases !== undefined || !!enemy.chief)
     return {
       phase, paused, boss: !!boss, barrier: enemies.some(enemy => enemy.barrier > 0),
-      ships: enemies.length, charged: phase === 'running' && !!strike && charge >= strike.charge
+      ships: enemies.length,
+      charged: phase === 'running' && ((!!strike && run.charge >= strike.charge) || (!!weapon && charge >= weapon.charge))
     }
   }
 

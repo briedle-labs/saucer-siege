@@ -108,9 +108,24 @@ test('music layers, cutoff, and mood follow the campaign state', () => {
   assert.deepEqual(Sound.mood(run, null), quiet)
   Siege.order(run, { kind: 'start' })
   Siege.step(run)
-  run.game.charge = 10
+  run.rank = 1
+  const { strike } = Siege.kit(run)
+  assert.equal(Sound.mood(run, strike).charged, false)
+  // Full orbital strike lights the arp even before a barrage is unlocked or charged.
+  run.game.charge = run.game.weapon.charge
+  assert.equal(Sound.mood(run, null).charged, true)
+  assert.equal(Sound.mood(run, strike).charged, true)
+  // Full barrage lights the arp independently of orbital strike charge.
+  run.game.charge = 0
+  run.charge = strike.charge
+  assert.equal(Sound.mood(run, null).charged, false)
+  assert.equal(Sound.mood(run, strike).charged, true)
+  // Mini-boss chiefs without barrier phases still trigger boss music.
+  run.game.enemies.push({ type: 'blink', chief: 'skipper' })
+  assert.deepEqual(Sound.mood(run, strike), { phase: 'running', paused: false, boss: true, barrier: false, ships: 2, charged: true })
+  run.game.enemies.pop()
   run.game.enemies.push({ type: 'boss', phases: 0, barrier: 90 })
-  assert.deepEqual(Sound.mood(run, { charge: 10 }), { phase: 'running', paused: false, boss: true, barrier: true, ships: 2, charged: true })
+  assert.deepEqual(Sound.mood(run, strike), { phase: 'running', paused: false, boss: true, barrier: true, ships: 2, charged: true })
 })
 
 test('the tempo survives slow frames and the band stops after a result', () => {

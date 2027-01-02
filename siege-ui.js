@@ -692,6 +692,7 @@ const SiegeScreen = (() => {
 
     function undo() {
       if (!session.undo()) return
+      merging = null
       stale = true
       say('Last order undone')
       tone(490, .13, .68)
@@ -2315,7 +2316,7 @@ const SiegeScreen = (() => {
       KeyM: () => {
         if (merging === null) return pickPartner()
         const [only, ...rest] = Siege.partners(session.run, merging)
-        if (!rest.length) merge(merging, only)
+        if (only !== undefined && !rest.length) merge(merging, only)
       },
       KeyN: () => bomb.hidden || armNuke(),
       KeyA: () => root.querySelector('.siege-cycle')?.click(),
