@@ -2348,7 +2348,7 @@ const SiegeScreen = (() => {
         if (tabbing && document.activeElement?.closest('button,a')) return
         event.preventDefault()
         go.click()
-      } else if (/^[1-9]$/.test(event.key)) panel.querySelectorAll(selected === null ? '.siege-ware' : '.siege-units .siege-card, .siege-elite')[event.key - 1]?.click()
+      } else if (/^[1-9]$/.test(event.key)) panel.querySelectorAll(selected === null ? '.siege-ware' : '.siege-card')[event.key - 1]?.click()
       else shortcuts[event.code]?.()
     })
     document.addEventListener('pointerdown', () => {

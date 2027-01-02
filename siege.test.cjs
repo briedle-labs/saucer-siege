@@ -868,3 +868,24 @@ test('the Moss Surgeon heals allies while Menders cannot heal a mini-boss, and I
   assert.equal(hit('gunner'), Math.max(1, units.gunner.damage - armor))
   assert.equal(hit('marksman', 'railgun'), units.railgun.damage)
 })
+
+test('claiming barrage upgrades updates run.weapon and clamps barrage charge at once', () => {
+  const powered = Siege.create('standard', seedOffering('battery'))
+  promote(powered, 1)
+  Siege.arm(powered)
+  powered.salvage = 1
+  powered.charge = powered.weapon.charge - 1
+  accept(powered, { kind: 'tech', id: 'battery' })
+  assert.equal(powered.weapon.charge, Siege.kit(powered).strike.charge)
+  assert.equal(powered.charge, powered.weapon.charge)
+
+  const boosted = Siege.create('standard', seedOffering('nova'))
+  promote(boosted, 1)
+  Siege.arm(boosted)
+  boosted.salvage = 1
+  const before = { ...boosted.weapon }
+  accept(boosted, { kind: 'tech', id: 'nova' })
+  assert.equal(boosted.weapon.damage, Siege.kit(boosted).strike.damage)
+  assert.equal(boosted.weapon.radius, Siege.kit(boosted).strike.radius)
+  assert.ok(boosted.weapon.damage > before.damage && boosted.weapon.radius > before.radius)
+})

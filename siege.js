@@ -338,6 +338,7 @@ const Siege = (() => {
       if (!salvageChoices(run).includes(id) || !engine(mode).grant(game, id)) return false
       run.salvage--
       if (id === 'repair') game.lives = mended
+      arm(run)
       return true
     },
     contract(run) {
